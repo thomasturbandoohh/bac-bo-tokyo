@@ -14,6 +14,9 @@ import { Route as AuthenticatedRouteImport } from './routes/_authenticated'
 import { Route as EntrarRouteImport } from './routes/entrar'
 import { Route as PrivacidadeRouteImport } from './routes/privacidade'
 import { Route as TermosRouteImport } from './routes/termos'
+import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
+import { Route as AuthenticatedHistoricoRouteImport } from './routes/_authenticated/historico'
+import { Route as AuthenticatedPerfilRouteImport } from './routes/_authenticated/perfil'
 import { Route as AuthenticatedRobosRouteImport } from './routes/_authenticated/robos'
 import { Route as AuthenticatedRoboSlugRouteImport } from './routes/_authenticated/robo.$slug'
 import { Route as ApiPublicRobotTickRouteImport } from './routes/api/public/robot-tick'
@@ -42,6 +45,21 @@ const TermosRoute = TermosRouteImport.update({
   path: '/termos',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuthenticatedAdminRoute = AuthenticatedAdminRouteImport.update({
+  id: '/admin',
+  path: '/admin',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
+const AuthenticatedHistoricoRoute = AuthenticatedHistoricoRouteImport.update({
+  id: '/historico',
+  path: '/historico',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
+const AuthenticatedPerfilRoute = AuthenticatedPerfilRouteImport.update({
+  id: '/perfil',
+  path: '/perfil',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
 const AuthenticatedRobosRoute = AuthenticatedRobosRouteImport.update({
   id: '/robos',
   path: '/robos',
@@ -63,6 +81,9 @@ export interface FileRoutesByFullPath {
   '/entrar': typeof EntrarRoute
   '/privacidade': typeof PrivacidadeRoute
   '/termos': typeof TermosRoute
+  '/admin': typeof AuthenticatedAdminRoute
+  '/historico': typeof AuthenticatedHistoricoRoute
+  '/perfil': typeof AuthenticatedPerfilRoute
   '/robos': typeof AuthenticatedRobosRoute
   '/robo/$slug': typeof AuthenticatedRoboSlugRoute
   '/api/public/robot-tick': typeof ApiPublicRobotTickRoute
@@ -72,6 +93,9 @@ export interface FileRoutesByTo {
   '/entrar': typeof EntrarRoute
   '/privacidade': typeof PrivacidadeRoute
   '/termos': typeof TermosRoute
+  '/admin': typeof AuthenticatedAdminRoute
+  '/historico': typeof AuthenticatedHistoricoRoute
+  '/perfil': typeof AuthenticatedPerfilRoute
   '/robos': typeof AuthenticatedRobosRoute
   '/robo/$slug': typeof AuthenticatedRoboSlugRoute
   '/api/public/robot-tick': typeof ApiPublicRobotTickRoute
@@ -83,6 +107,9 @@ export interface FileRoutesById {
   '/entrar': typeof EntrarRoute
   '/privacidade': typeof PrivacidadeRoute
   '/termos': typeof TermosRoute
+  '/_authenticated/admin': typeof AuthenticatedAdminRoute
+  '/_authenticated/historico': typeof AuthenticatedHistoricoRoute
+  '/_authenticated/perfil': typeof AuthenticatedPerfilRoute
   '/_authenticated/robos': typeof AuthenticatedRobosRoute
   '/_authenticated/robo/$slug': typeof AuthenticatedRoboSlugRoute
   '/api/public/robot-tick': typeof ApiPublicRobotTickRoute
@@ -94,6 +121,9 @@ export interface FileRouteTypes {
     | '/entrar'
     | '/privacidade'
     | '/termos'
+    | '/admin'
+    | '/historico'
+    | '/perfil'
     | '/robos'
     | '/robo/$slug'
     | '/api/public/robot-tick'
@@ -103,6 +133,9 @@ export interface FileRouteTypes {
     | '/entrar'
     | '/privacidade'
     | '/termos'
+    | '/admin'
+    | '/historico'
+    | '/perfil'
     | '/robos'
     | '/robo/$slug'
     | '/api/public/robot-tick'
@@ -113,6 +146,9 @@ export interface FileRouteTypes {
     | '/entrar'
     | '/privacidade'
     | '/termos'
+    | '/_authenticated/admin'
+    | '/_authenticated/historico'
+    | '/_authenticated/perfil'
     | '/_authenticated/robos'
     | '/_authenticated/robo/$slug'
     | '/api/public/robot-tick'
@@ -164,6 +200,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TermosRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_authenticated/admin': {
+      id: '/_authenticated/admin'
+      path: '/admin'
+      fullPath: '/admin'
+      preLoaderRoute: typeof AuthenticatedAdminRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/historico': {
+      id: '/_authenticated/historico'
+      path: '/historico'
+      fullPath: '/historico'
+      preLoaderRoute: typeof AuthenticatedHistoricoRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/perfil': {
+      id: '/_authenticated/perfil'
+      path: '/perfil'
+      fullPath: '/perfil'
+      preLoaderRoute: typeof AuthenticatedPerfilRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
     '/_authenticated/robos': {
       id: '/_authenticated/robos'
       path: '/robos'
@@ -189,11 +246,17 @@ declare module '@tanstack/react-router' {
 }
 
 interface AuthenticatedRouteChildren {
+  AuthenticatedAdminRoute: typeof AuthenticatedAdminRoute
+  AuthenticatedHistoricoRoute: typeof AuthenticatedHistoricoRoute
+  AuthenticatedPerfilRoute: typeof AuthenticatedPerfilRoute
   AuthenticatedRobosRoute: typeof AuthenticatedRobosRoute
   AuthenticatedRoboSlugRoute: typeof AuthenticatedRoboSlugRoute
 }
 
 const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
+  AuthenticatedAdminRoute: AuthenticatedAdminRoute,
+  AuthenticatedHistoricoRoute: AuthenticatedHistoricoRoute,
+  AuthenticatedPerfilRoute: AuthenticatedPerfilRoute,
   AuthenticatedRobosRoute: AuthenticatedRobosRoute,
   AuthenticatedRoboSlugRoute: AuthenticatedRoboSlugRoute,
 }
