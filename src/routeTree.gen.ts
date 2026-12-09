@@ -10,12 +10,47 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AuthenticatedRouteImport } from './routes/_authenticated'
+import { Route as EntrarRouteImport } from './routes/entrar'
+import { Route as PrivacidadeRouteImport } from './routes/privacidade'
+import { Route as TermosRouteImport } from './routes/termos'
+import { Route as AuthenticatedRobosRouteImport } from './routes/_authenticated/robos'
+import { Route as AuthenticatedRoboSlugRouteImport } from './routes/_authenticated/robo.$slug'
 import { Route as ApiPublicRobotTickRouteImport } from './routes/api/public/robot-tick'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
+} as any)
+const AuthenticatedRoute = AuthenticatedRouteImport.update({
+  id: '/_authenticated',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const EntrarRoute = EntrarRouteImport.update({
+  id: '/entrar',
+  path: '/entrar',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PrivacidadeRoute = PrivacidadeRouteImport.update({
+  id: '/privacidade',
+  path: '/privacidade',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TermosRoute = TermosRouteImport.update({
+  id: '/termos',
+  path: '/termos',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthenticatedRobosRoute = AuthenticatedRobosRouteImport.update({
+  id: '/robos',
+  path: '/robos',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
+const AuthenticatedRoboSlugRoute = AuthenticatedRoboSlugRouteImport.update({
+  id: '/robo/$slug',
+  path: '/robo/$slug',
+  getParentRoute: () => AuthenticatedRoute,
 } as any)
 const ApiPublicRobotTickRoute = ApiPublicRobotTickRouteImport.update({
   id: '/api/public/robot-tick',
@@ -25,27 +60,70 @@ const ApiPublicRobotTickRoute = ApiPublicRobotTickRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/entrar': typeof EntrarRoute
+  '/privacidade': typeof PrivacidadeRoute
+  '/termos': typeof TermosRoute
+  '/robos': typeof AuthenticatedRobosRoute
+  '/robo/$slug': typeof AuthenticatedRoboSlugRoute
   '/api/public/robot-tick': typeof ApiPublicRobotTickRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/entrar': typeof EntrarRoute
+  '/privacidade': typeof PrivacidadeRoute
+  '/termos': typeof TermosRoute
+  '/robos': typeof AuthenticatedRobosRoute
+  '/robo/$slug': typeof AuthenticatedRoboSlugRoute
   '/api/public/robot-tick': typeof ApiPublicRobotTickRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/_authenticated': typeof AuthenticatedRouteWithChildren
+  '/entrar': typeof EntrarRoute
+  '/privacidade': typeof PrivacidadeRoute
+  '/termos': typeof TermosRoute
+  '/_authenticated/robos': typeof AuthenticatedRobosRoute
+  '/_authenticated/robo/$slug': typeof AuthenticatedRoboSlugRoute
   '/api/public/robot-tick': typeof ApiPublicRobotTickRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/api/public/robot-tick'
+  fullPaths:
+    | '/'
+    | '/entrar'
+    | '/privacidade'
+    | '/termos'
+    | '/robos'
+    | '/robo/$slug'
+    | '/api/public/robot-tick'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/api/public/robot-tick'
-  id: '__root__' | '/' | '/api/public/robot-tick'
+  to:
+    | '/'
+    | '/entrar'
+    | '/privacidade'
+    | '/termos'
+    | '/robos'
+    | '/robo/$slug'
+    | '/api/public/robot-tick'
+  id:
+    | '__root__'
+    | '/'
+    | '/_authenticated'
+    | '/entrar'
+    | '/privacidade'
+    | '/termos'
+    | '/_authenticated/robos'
+    | '/_authenticated/robo/$slug'
+    | '/api/public/robot-tick'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AuthenticatedRoute: typeof AuthenticatedRouteWithChildren
+  EntrarRoute: typeof EntrarRoute
+  PrivacidadeRoute: typeof PrivacidadeRoute
+  TermosRoute: typeof TermosRoute
   ApiPublicRobotTickRoute: typeof ApiPublicRobotTickRoute
 }
 
@@ -58,6 +136,48 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_authenticated': {
+      id: '/_authenticated'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof AuthenticatedRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/entrar': {
+      id: '/entrar'
+      path: '/entrar'
+      fullPath: '/entrar'
+      preLoaderRoute: typeof EntrarRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/privacidade': {
+      id: '/privacidade'
+      path: '/privacidade'
+      fullPath: '/privacidade'
+      preLoaderRoute: typeof PrivacidadeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/termos': {
+      id: '/termos'
+      path: '/termos'
+      fullPath: '/termos'
+      preLoaderRoute: typeof TermosRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/_authenticated/robos': {
+      id: '/_authenticated/robos'
+      path: '/robos'
+      fullPath: '/robos'
+      preLoaderRoute: typeof AuthenticatedRobosRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/robo/$slug': {
+      id: '/_authenticated/robo/$slug'
+      path: '/robo/$slug'
+      fullPath: '/robo/$slug'
+      preLoaderRoute: typeof AuthenticatedRoboSlugRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
     '/api/public/robot-tick': {
       id: '/api/public/robot-tick'
       path: '/api/public/robot-tick'
@@ -68,8 +188,26 @@ declare module '@tanstack/react-router' {
   }
 }
 
+interface AuthenticatedRouteChildren {
+  AuthenticatedRobosRoute: typeof AuthenticatedRobosRoute
+  AuthenticatedRoboSlugRoute: typeof AuthenticatedRoboSlugRoute
+}
+
+const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
+  AuthenticatedRobosRoute: AuthenticatedRobosRoute,
+  AuthenticatedRoboSlugRoute: AuthenticatedRoboSlugRoute,
+}
+
+const AuthenticatedRouteWithChildren = AuthenticatedRoute._addFileChildren(
+  AuthenticatedRouteChildren,
+)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AuthenticatedRoute: AuthenticatedRouteWithChildren,
+  EntrarRoute: EntrarRoute,
+  PrivacidadeRoute: PrivacidadeRoute,
+  TermosRoute: TermosRoute,
   ApiPublicRobotTickRoute: ApiPublicRobotTickRoute,
 }
 export const routeTree = rootRouteImport

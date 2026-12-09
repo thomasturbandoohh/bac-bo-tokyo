@@ -1,23 +1,27 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { useEffect } from "react";
 
-// The home route ships no og:image, so serve-time hosting can inject the
-// project's social preview (explicit og:image or latest screenshot).
+import { Brand } from "@/components/Brand";
+import { useSession } from "@/hooks/use-session";
+import { pageHead } from "@/lib/head";
+
 export const Route = createFileRoute("/")({
+  head: () => pageHead("Início", "Robô de sinais para Bac Bo ao vivo, com entradas em tempo real."),
   component: Index,
 });
 
-// IMPORTANT: Replace this placeholder. See ./README.md for routing conventions.
+// A entrada do site só decide para onde ir: quem está conectado vai para os robôs, o resto para o login.
 function Index() {
+  const { ready, user } = useSession();
+  const navigate = useNavigate();
+  useEffect(() => {
+    if (!ready) return;
+    void navigate({ to: user ? "/robos" : "/entrar", replace: true });
+  }, [ready, user, navigate]);
+
   return (
-    <div
-      className="flex min-h-screen items-center justify-center"
-      style={{ backgroundColor: "#fcfbf8" }}
-    >
-      <img
-        data-lovable-blank-page-placeholder="REMOVE_THIS"
-        src="https://cdn.gpteng.co/blank-app-v1.svg"
-        alt="Your app will live here!"
-      />
+    <div className="flex min-h-dvh items-center justify-center">
+      <Brand size="lg" className="animate-fade" />
     </div>
   );
 }
