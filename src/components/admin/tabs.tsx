@@ -378,3 +378,399 @@ export function UsersTab() {
     </div>
   );
 }
+
+/* ------------------------------------------------------------------ */
+/* API (conexão com a mesa)                                            */
+/* ------------------------------------------------------------------ */
+
+export function ApiTab() {
+  const qc = useQueryClient();
+  const [key, setKey] = useState("");
+  const [changing, setChanging] = useState(false);
+  const status = useQuery({
+    queryKey: ["admin-api"],
+    queryFn: () => getBackend().admin.apiStatus(),
+    refetchInterval: 5000,
+  });
+  const refresh = () => qc.invalidateQueries({ queryKey: ["admin-api"] });
+
+  const connect = useMutation({
+    mutationFn: (k: string) => getBackend().admin.apiConnect(k),
+    onSuccess: () => {
+      setKey("");
+      setChanging(false);
+      toast.success("Chave salva. Conectando à mesa…");
+      return refresh();
+    },
+    onError: oops,
+  });
+  const reconnect = useMutation({
+    mutationFn: () => getBackend().admin.apiReconnect(),
+    onSuccess: () => {
+      toast.success("Reconectando à mesa…");
+      return refresh();
+    },
+    onError: oops,
+  });
+  const disable = useMutation({
+    mutationFn: () => getBackend().admin.apiDisable(),
+    onSuccess: () => {
+      toast.success("Mesa desligada.");
+      return refresh();
+    },
+    onError: oops,
+  });
+
+  if (status.isPending) return <div className="skeleton h-56" aria-busy="true" />;
+  if (status.isError) {
+    return (
+      <Panel>
+        <p className="text-center text-sm text-muted-foreground">Não foi possível ver o estado da mesa.</p>
+      </Panel>
+    );
+  }
+  const s = status.data;
+
+  const keyForm = (label: string) => (
+    <form
+      className="space-y-3"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (key.trim().length >= 8) connect.mutate(key.trim());
+      }}
+    >
+      <Label htmlFor="chave" className="text-xs font-semibold text-muted-foreground">
+        Chave da LynxMetrics (Bac Bo Live)
+      </Label>
+      <Input
+        id="chave"
+        type="password"
+        autoComplete="off"
+        value={key}
+        onChange={(e) => setKey(e.target.value)}
+        maxLength={300}
+        placeholder="Cole a chave aqui"
+        className="h-12 rounded-xl bg-background/50 font-mono"
+      />
+      <Button
+        type="submit"
+        variant="cta"
+        size="xl"
+        className="w-full"
+        disabled={key.trim().length < 8 || connect.isPending}
+      >
+        {connect.isPending ? "Testando a chave…" : label}
+      </Button>
+    </form>
+  );
+
+  return (
+    <div className="grid gap-4 lg:grid-cols-2 lg:items-start">
+      <Panel title="Status da mesa">
+        <TableChip connected={s.connected} />
+        <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
+          {s.connected
+            ? "O robô está recebendo as rodadas ao vivo."
+            : s.enabled
+              ? (s.lastError ?? "Tentando falar com a mesa. Isso pode levar alguns segundos.")
+              : "A mesa está desligada. Os usuários veem “Mesa desconectada”."}
+        </p>
+      </Panel>
+
+      {!s.enabled && !s.last4 ? (
+        <Panel
+          title="Conectar mesa"
+          hint="A chave fica guardada só no servidor e nunca volta inteira para o navegador."
+        >
+          {keyForm("Ligar")}
+        </Panel>
+      ) : (
+        <Panel title="Conexão">
+          <p className="text-xs font-semibold text-muted-foreground">Chave em uso</p>
+          <p className="mt-1 font-mono text-lg tracking-widest" data-testid="masked-key">
+            ••••••••••••{s.last4}
+          </p>
+          {changing ? (
+            <div className="mt-4 animate-swap">
+              {keyForm("Salvar nova chave")}
+              <Button variant="ghost" className="mt-2 w-full" onClick={() => setChanging(false)}>
+                Cancelar
+              </Button>
+            </div>
+          ) : (
+            <div className="mt-4 grid gap-2.5 sm:grid-cols-2">
+              <Button variant="glass" size="xl" onClick={() => setChanging(true)}>
+                Alterar chave
+              </Button>
+              <Button variant="cta" size="xl" disabled={reconnect.isPending} onClick={() => reconnect.mutate()}>
+                {reconnect.isPending ? "Reconectando…" : s.enabled ? "Reconectar" : "Ligar"}
+              </Button>
+              {s.enabled && (
+                <Button
+                  variant="ghost"
+                  className="text-banker hover:text-banker sm:col-span-2"
+                  disabled={disable.isPending}
+                  onClick={() => disable.mutate()}
+                >
+                  Desligar mesa
+                </Button>
+              )}
+            </div>
+          )}
+        </Panel>
+      )}
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Robôs                                                               */
+/* ------------------------------------------------------------------ */
+
+export function RobotsTab() {
+  const qc = useQueryClient();
+  const robots = useQuery({ queryKey: ["robots"], queryFn: () => getBackend().listRobots() });
+  const toggle = useMutation({
+    mutationFn: (v: { slug: string; enabled: boolean }) => getBackend().admin.setRobotEnabled(v.slug, v.enabled),
+    onSuccess: (_d, v) => {
+      toast.success(v.enabled ? "Robô ligado." : "Robô desligado.");
+    },
+    onError: oops,
+    onSettled: () => qc.invalidateQueries({ queryKey: ["robots"] }),
+  });
+
+  if (robots.isPending) return <div className="skeleton h-40" aria-busy="true" />;
+  return (
+    <Panel
+      title="Robôs"
+      hint="Robô desligado aparece como indisponível para os usuários e para de enviar entradas."
+      className="max-w-xl"
+    >
+      <ul className="divide-y divide-border">
+        {(robots.data ?? []).map((r) => {
+          const on = toggle.isPending && toggle.variables.slug === r.slug ? toggle.variables.enabled : r.enabled;
+          return (
+            <li key={r.slug} className="flex items-center gap-3 py-3.5">
+              <Emoji char="🤖" size={28} />
+              <div className="min-w-0 flex-1">
+                <p className="text-sm font-semibold">{r.name}</p>
+                <p className="text-xs text-muted-foreground">
+                  {r.provider}
+                  {r.slug !== "bacbo" && " · ainda sem mesa conectada"}
+                </p>
+              </div>
+              <Switch
+                checked={on}
+                onCheckedChange={(v) => toggle.mutate({ slug: r.slug, enabled: v })}
+                aria-label={`Ligar ou desligar ${r.name}`}
+              />
+            </li>
+          );
+        })}
+      </ul>
+    </Panel>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Avisos                                                              */
+/* ------------------------------------------------------------------ */
+
+const NOTICE_EMOJIS = ["📢", "⚠️", "🎉", "🛠️", "✅", "🎯"];
+
+export function NoticeTab() {
+  const qc = useQueryClient();
+  const { settings } = useSession();
+  const [draft, setDraft] = useState<{ emoji: string; text: string } | null>(null);
+  const current = settings?.notice;
+  const emoji = draft?.emoji ?? current?.emoji ?? "📢";
+  const text = draft?.text ?? current?.text ?? "";
+
+  const save = useMutation({
+    mutationFn: (active: boolean) => getBackend().admin.saveNotice({ active, emoji, text: text.trim() }),
+    onSuccess: (_d, active) => {
+      setDraft(null);
+      toast.success(active ? "Aviso publicado para todos." : "Aviso retirado.");
+      return qc.invalidateQueries({ queryKey: ["settings"] });
+    },
+    onError: oops,
+  });
+
+  return (
+    <div className="grid gap-4 lg:grid-cols-2 lg:items-start">
+      <Panel title="Aviso para todos" hint="Aparece uma vez para cada usuário, no centro da tela.">
+        <p className="text-xs font-semibold text-muted-foreground">Emoji</p>
+        <div className="mt-2 flex flex-wrap gap-2" role="radiogroup" aria-label="Emoji do aviso">
+          {NOTICE_EMOJIS.map((e) => (
+            <button
+              key={e}
+              type="button"
+              role="radio"
+              aria-checked={emoji === e}
+              aria-label={e}
+              onClick={() => setDraft({ emoji: e, text })}
+              className={cn(
+                "press flex size-11 items-center justify-center rounded-xl border",
+                emoji === e ? "border-player/70 bg-player/15" : "border-border bg-secondary/50",
+              )}
+            >
+              <Emoji char={e} size={24} />
+            </button>
+          ))}
+        </div>
+        <Label htmlFor="aviso" className="mt-4 block text-xs font-semibold text-muted-foreground">
+          Mensagem
+        </Label>
+        <Textarea
+          id="aviso"
+          value={text}
+          onChange={(e) => setDraft({ emoji, text: e.target.value })}
+          maxLength={600}
+          rows={4}
+          placeholder="Escreva o aviso"
+          className="mt-2 rounded-xl bg-background/50"
+        />
+        <div className="mt-4 grid gap-2.5 sm:grid-cols-2">
+          <Button
+            variant="cta"
+            size="xl"
+            disabled={!text.trim() || save.isPending}
+            onClick={() => save.mutate(true)}
+          >
+            Publicar aviso
+          </Button>
+          <Button
+            variant="glass"
+            size="xl"
+            disabled={!current?.active || save.isPending}
+            onClick={() => save.mutate(false)}
+          >
+            Retirar aviso
+          </Button>
+        </div>
+        <p className="mt-3 text-xs text-muted-foreground">
+          {current?.active ? "Há um aviso no ar agora." : "Nenhum aviso no ar."}
+        </p>
+      </Panel>
+
+      <Panel title="Como o usuário vê">
+        <div className="rounded-3xl border border-border bg-background/60 px-6 py-8 text-center">
+          <Emoji char={emoji} size={60} />
+          <p className="mt-4 text-lg font-bold">Aviso</p>
+          <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-muted-foreground">
+            {text.trim() || "Sua mensagem aparece aqui."}
+          </p>
+        </div>
+      </Panel>
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Estatísticas                                                        */
+/* ------------------------------------------------------------------ */
+
+export function StatsTab() {
+  const stats = useQuery({
+    queryKey: ["admin-stats"],
+    queryFn: () => getBackend().admin.stats(),
+    refetchInterval: 15_000,
+  });
+  if (stats.isPending) {
+    return (
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4" aria-busy="true">
+        {[0, 1, 2, 3].map((i) => (
+          <div key={i} className="skeleton h-28" />
+        ))}
+      </div>
+    );
+  }
+  if (stats.isError) {
+    return (
+      <Panel>
+        <p className="text-center text-sm text-muted-foreground">Não foi possível carregar as estatísticas.</p>
+      </Panel>
+    );
+  }
+  const s = stats.data;
+  const rate = (w: number, l: number) => (w + l === 0 ? "—" : `${Math.round((w / (w + l)) * 100)}%`);
+  const cards = [
+    { label: "Usuários ativos", value: String(s.activeUsers), cls: "text-success" },
+    { label: "Pendentes", value: String(s.pendingUsers), cls: "text-tie" },
+    { label: "Sinais hoje", value: String(s.signalsToday), cls: "text-player" },
+    { label: "Acerto hoje", value: rate(s.winsToday, s.lossesToday), cls: "text-foreground" },
+  ];
+  return (
+    <div className="space-y-4">
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        {cards.map((c, i) => (
+          <div
+            key={c.label}
+            className="glass animate-rise rounded-2xl p-4"
+            style={{ "--i": i } as React.CSSProperties}
+          >
+            <p className="text-xs font-semibold text-muted-foreground">{c.label}</p>
+            <p className={cn("mt-2 font-display text-3xl font-extrabold tabular-nums", c.cls)}>{c.value}</p>
+          </div>
+        ))}
+      </div>
+      <Panel
+        title="Taxa de acerto real"
+        hint="Contada pelos resultados da mesa. Empate conta como WIN; sinais em andamento ficam de fora."
+      >
+        <div className="grid grid-cols-3 gap-3 text-center">
+          <div>
+            <p className="font-display text-2xl font-extrabold tabular-nums">{rate(s.winsTotal, s.lossesTotal)}</p>
+            <p className="text-xs text-muted-foreground">Desde o início</p>
+          </div>
+          <div>
+            <p className="font-display text-2xl font-extrabold tabular-nums text-success">{s.winsTotal}</p>
+            <p className="text-xs text-muted-foreground">WIN</p>
+          </div>
+          <div>
+            <p className="font-display text-2xl font-extrabold tabular-nums text-banker">{s.lossesTotal}</p>
+            <p className="text-xs text-muted-foreground">LOSS</p>
+          </div>
+        </div>
+      </Panel>
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Manutenção                                                          */
+/* ------------------------------------------------------------------ */
+
+export function MaintenanceTab() {
+  const qc = useQueryClient();
+  const { settings } = useSession();
+  const toggle = useMutation({
+    mutationFn: (on: boolean) => getBackend().admin.setMaintenance(on),
+    onSuccess: (_d, on) => {
+      toast.success(on ? "Manutenção ligada." : "Manutenção desligada.");
+    },
+    onError: oops,
+    onSettled: () => qc.invalidateQueries({ queryKey: ["settings"] }),
+  });
+  const on = toggle.isPending ? toggle.variables : !!settings?.maintenance;
+  return (
+    <Panel className="max-w-xl">
+      <div className="flex items-start gap-4">
+        <Emoji char="🛠️" size={40} />
+        <div className="min-w-0 flex-1">
+          <h2 className="text-base font-bold">Modo manutenção</h2>
+          <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
+            Desliga tudo: os usuários veem só a tela “Em manutenção” e o robô para de enviar entradas
+            até você desativar. Você continua com acesso ao painel.
+          </p>
+        </div>
+        <Switch checked={on} onCheckedChange={(v) => toggle.mutate(v)} aria-label="Modo manutenção" />
+      </div>
+      {on && (
+        <p className="mt-4 rounded-xl border border-tie/25 bg-tie/10 px-3.5 py-2.5 text-sm">
+          A plataforma está em manutenção agora.
+        </p>
+      )}
+    </Panel>
+  );
+}
