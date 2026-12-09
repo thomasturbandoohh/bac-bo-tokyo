@@ -1,5 +1,5 @@
 // O que acontece quando uma rodada nova chega: fecha o sinal aberto e,
-// se for o caso, abre um novo. Mesmo código no servidor e no modo demonstração.
+// se for o caso, abre um novo.
 import {
   betUntil,
   decide,

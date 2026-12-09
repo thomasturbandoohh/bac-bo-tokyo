@@ -1,7 +1,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
-import { getBackend, type AppSettings, type AuthUser, type Profile, type Topic } from "@/lib/backend";
+import { getBackend, isConfigured, type AppSettings, type AuthUser, type Profile, type Topic } from "@/lib/backend";
 import { setFeedbackPrefs, showPopup } from "@/lib/popups";
 
 interface SessionValue {
@@ -10,6 +10,9 @@ interface SessionValue {
   user: AuthUser | null;
   profile: Profile | null;
   settings: AppSettings | null;
+  /** Não deu para carregar o perfil ou a plataforma. */
+  failed: boolean;
+  retry: () => void;
   signOut: () => Promise<void>;
 }
 
@@ -20,7 +23,7 @@ export function useLiveTopic(topic: Topic, queryKey: readonly unknown[], enabled
   const qc = useQueryClient();
   const key = JSON.stringify(queryKey);
   useEffect(() => {
-    if (!enabled) return;
+    if (!enabled || !isConfigured) return;
     return getBackend().subscribe(topic, () => {
       void qc.invalidateQueries({ queryKey: JSON.parse(key) as unknown[] });
     });
@@ -33,6 +36,10 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const [authReady, setAuthReady] = useState(false);
 
   useEffect(() => {
+    if (!isConfigured) {
+      setAuthReady(true);
+      return;
+    }
     const backend = getBackend();
     let alive = true;
     const off = backend.onAuthChange((next) => {
@@ -68,7 +75,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   useLiveTopic("settings", ["settings"], !!userId);
 
   const signOut = useCallback(async () => {
-    await getBackend().signOut();
+    if (isConfigured) await getBackend().signOut();
     setUser(null);
     qc.clear();
   }, [qc]);
@@ -121,10 +128,19 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     wasMaintenance.current = settings.maintenance;
   }, [settings, profile?.isAdmin]);
 
-  const value = useMemo<SessionValue>(() => {
-    const loaded = !user || ((profileQuery.isSuccess || profileQuery.isError) && !!settingsQuery.data);
-    return { ready: authReady && loaded, user, profile, settings, signOut };
-  }, [authReady, user, profile, settings, signOut, profileQuery.isSuccess, profileQuery.isError, settingsQuery.data]);
+  const failed = !!user && (profileQuery.isError || settingsQuery.isError);
+  const loaded = !user || failed || (profileQuery.isSuccess && settingsQuery.isSuccess);
+  const refetchProfile = profileQuery.refetch;
+  const refetchSettings = settingsQuery.refetch;
+  const retry = useCallback(() => {
+    void refetchProfile();
+    void refetchSettings();
+  }, [refetchProfile, refetchSettings]);
+
+  const value = useMemo<SessionValue>(
+    () => ({ ready: authReady && loaded, user, profile, settings, failed, retry, signOut }),
+    [authReady, loaded, user, profile, settings, failed, retry, signOut],
+  );
 
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;
 }

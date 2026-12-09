@@ -97,8 +97,6 @@ export function createSupabaseBackend(url: string, key: string): Backend {
   const origin = () => window.location.origin;
 
   return {
-    mode: "supabase",
-
     async getUser() {
       const { data } = await sb.auth.getSession();
       const u = data.session?.user;

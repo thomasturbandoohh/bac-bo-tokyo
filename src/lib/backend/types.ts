@@ -79,7 +79,6 @@ export interface ApiStatus {
 export type Topic = "profile" | "settings" | "robots" | "table" | "signals";
 
 export interface Backend {
-  mode: "demo" | "supabase";
   getUser(): Promise<AuthUser | null>;
   onAuthChange(cb: (user: AuthUser | null) => void): () => void;
   signUp(input: { name: string; email: string; password: string }): Promise<{ needsEmailConfirm: boolean }>;

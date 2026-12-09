@@ -1,6 +1,6 @@
 // Motor do robô Bac Bo Tokyo.
 // Código puro (sem servidor, sem navegador): é usado pelo worker no servidor,
-// pelo modo demonstração no navegador e pelos testes.
+// e pelos testes.
 // Os nomes dos padrões ficam só aqui e no servidor: nunca são enviados ao usuário.
 
 export type Outcome = "player" | "banker" | "tie";
@@ -263,7 +263,7 @@ export function fromLynx(raw: unknown): Round | null {
   };
 }
 
-/** Rodada aleatória com dados de verdade (usada só no modo demonstração e nos testes). */
+/** Rodada aleatória com dados de verdade (usada só nos testes). */
 export function randomRound(id: string, settledAt: string, rnd: () => number = Math.random): Round {
   const die = () => 1 + Math.floor(rnd() * 6);
   const playerDice = [die(), die()];
@@ -288,6 +288,8 @@ export function randomRound(id: string, settledAt: string, rnd: () => number = M
 export const TIMING = {
   /** "Entrando…" antes de confirmar a entrada. */
   entering: 3000,
+  /** Tempo mínimo de barra de aposta que sobra depois do "Entrando…". */
+  minBetShown: 4000,
   /** Janela do sinal contada a partir do fim da rodada anterior. */
   betWindow: 15500,
   minBet: 7000,

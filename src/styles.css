@@ -72,6 +72,9 @@
   --color-player: var(--player);
   --color-banker: var(--banker);
   --color-tie: var(--tie);
+  --color-player-deep: var(--player-deep);
+  --color-banker-deep: var(--banker-deep);
+  --color-tie-deep: var(--tie-deep);
   --color-success: var(--success);
   --color-surface: var(--surface);
   --font-display: "Sora", ui-sans-serif, system-ui, sans-serif;

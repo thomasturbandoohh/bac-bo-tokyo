@@ -94,3 +94,49 @@ describe("regras do robô", () => {
     }
   });
 });
+
+import { phaseOf } from "@/lib/robot/phase";
+import type { Signal, TableState } from "@/lib/backend/types";
+
+describe("estados do card", () => {
+  const t0 = Date.parse("2026-01-01T12:00:00Z");
+  const iso = (ms: number) => new Date(t0 + ms).toISOString();
+  const table: TableState = { connected: true, playerPct: 44, bankerPct: 48, tiePct: 8, updatedAt: iso(0) };
+  const signal: Signal = {
+    id: "s",
+    robot: "bacbo",
+    side: "player",
+    gale: 0,
+    status: "pending",
+    createdAt: iso(0),
+    betUntil: iso(12_000),
+    settledAt: null,
+  };
+
+  it("mesa desligada ou sem notícia vira Mesa desconectada", () => {
+    expect(phaseOf({ robotEnabled: true, table: { ...table, connected: false }, signal: null, now: t0 })).toBe("disconnected");
+    expect(phaseOf({ robotEnabled: true, table, signal: null, now: t0 + 120_000 })).toBe("disconnected");
+    expect(phaseOf({ robotEnabled: true, table: null, signal: null, now: t0 })).toBe("disconnected");
+  });
+
+  it("segue Entrando, Entrada confirmada e Aguarde o resultado", () => {
+    expect(phaseOf({ robotEnabled: true, table, signal, now: t0 + 1000 })).toBe("entering");
+    expect(phaseOf({ robotEnabled: true, table, signal, now: t0 + 5000 })).toBe("entry");
+    expect(phaseOf({ robotEnabled: true, table, signal, now: t0 + 13_000 })).toBe("waiting");
+  });
+
+  it("o Entrando nunca deixa menos de 4 s para apostar", () => {
+    // sinal visto 7 s depois de criado: o Entrando termina no máximo aos 8 s (12 - 4)
+    expect(phaseOf({ robotEnabled: true, table, signal, now: t0 + 7500, seenAt: t0 + 7000 })).toBe("entering");
+    expect(phaseOf({ robotEnabled: true, table, signal, now: t0 + 8100, seenAt: t0 + 7000 })).toBe("entry");
+  });
+
+  it("no G1 volta direto para a entrada, sem Entrando", () => {
+    const g1: Signal = { ...signal, status: "g1", gale: 1, createdAt: iso(-30_000), betUntil: iso(10_000) };
+    expect(phaseOf({ robotEnabled: true, table, signal: g1, now: t0 + 500 })).toBe("entry");
+  });
+
+  it("sinal fechado volta a analisar", () => {
+    expect(phaseOf({ robotEnabled: true, table, signal: { ...signal, status: "win" }, now: t0 + 5000 })).toBe("analyzing");
+  });
+});
